@@ -4,7 +4,7 @@ import api from '../../../../lib/api';
 import { Sk, SkRows } from '../../../../components/ui/Skeleton';
 
 interface TemplateRow { status: string; template: string; enabled: boolean; available?: boolean }
-interface Config { masterEnabled: boolean; billLink?: boolean; billLinkTemplate?: string; templates: TemplateRow[] }
+interface Config { masterEnabled: boolean; billLink?: boolean; billLinkTemplate?: string; trackLink?: boolean; trackLinkTemplates?: Record<string, string>; templates: TemplateRow[] }
 
 function Toggle({ checked, disabled, onChange, label }: { checked: boolean; disabled?: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
@@ -128,6 +128,21 @@ export default function WaTemplatesPage() {
                 </p>
               </div>
               <Toggle label="Bill link in the dispatched message" checked={!!cfg.billLink} disabled={saving === 'billLink'} onChange={(v) => save('billLink', { billLink: v })} />
+            </div>
+          </div>
+
+          <div className="admin-card" style={{ marginBottom: 16 }}>
+            <div className="card-header flex-between">
+              <div>
+                <strong>&quot;Track order&quot; button on placed and dispatched messages</strong>
+                <p className="page-sub">
+                  Adds a button that opens the customer&apos;s order status page. Applies to every tenant, so turn on only after Meta has approved{' '}
+                  <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12 }}>{cfg.trackLinkTemplates?.new || 'om_order_placed_track'}</span> and{' '}
+                  <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12 }}>{cfg.trackLinkTemplates?.dispatched || 'om_order_dispatched_track'}</span>{' '}
+                  on the Ordermatrix number and on every tenant&apos;s own number.
+                </p>
+              </div>
+              <Toggle label="Track order button" checked={!!cfg.trackLink} disabled={saving === 'trackLink'} onChange={(v) => save('trackLink', { trackLink: v })} />
             </div>
           </div>
 
