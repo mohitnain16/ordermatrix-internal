@@ -8,6 +8,7 @@ import { getAdmin, hasRole } from '../../../../../lib/auth';
 import { usePageTitle } from '../../../../../lib/page-title-context';
 import { Sk, SkStatCard, SkDetailCard, TableSkeleton, FormSkeleton } from '../../../../../components/ui/Skeleton';
 import { OrderMatrixSpinner } from '../../../../../components/ui/OrderMatrixLoader';
+import WaSenderCard from '../../../../../components/wa-agent/WaSenderCard';
 
 const fmt = (n: number) => `₹${new Intl.NumberFormat('en-IN').format(n || 0)}`;
 const fmtDate = (d: string) => d ? new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
@@ -2186,6 +2187,8 @@ export default function TenantDetailPage() {
                   )}
                 </div>
               </div>
+
+              <WaSenderCard tenantId={tenantId} canEdit={hasRole(admin, 'superadmin')} onToast={toast} />
             </div>
           ) : (
             <div className="admin-card" style={{ padding: 40, textAlign: 'center', color: 'var(--ink-4)' }}>No settings data</div>
