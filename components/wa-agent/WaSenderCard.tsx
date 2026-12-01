@@ -6,7 +6,7 @@ import Button from '../ui/Button';
 import { Sk } from '../ui/Skeleton';
 
 type Sender = {
-  mode: 'platform' | 'own';
+  mode: 'platform' | 'own' | 'pulse';
   phoneNumberId: string | null;
   wabaId: string | null;
   displayNumber: string | null;
@@ -15,7 +15,7 @@ type Sender = {
   updatedAt: string | null;
 };
 
-type Draft = { mode: 'platform' | 'own'; phoneNumberId: string; wabaId: string; accessToken: string };
+type Draft = { mode: 'platform' | 'own' | 'pulse'; phoneNumberId: string; wabaId: string; accessToken: string };
 
 // Which WhatsApp number sends this tenant's customer order notifications:
 // the Ordermatrix number (default) or the tenant's own Meta number.
@@ -51,11 +51,11 @@ export default function WaSenderCard({ tenantId, canEdit, onToast }: { tenantId:
     try {
       const body = draft.mode === 'own'
         ? { mode: 'own', phoneNumberId: draft.phoneNumberId.trim(), wabaId: draft.wabaId.trim(), ...(draft.accessToken.trim() ? { accessToken: draft.accessToken.trim() } : {}) }
-        : { mode: 'platform' };
+        : { mode: draft.mode };
       const res = await api.put(`/admin/tenants/${tenantId}/wa-sender`, body);
       setSender(res.data);
       setDraft(null);
-      onToast(res.data.mode === 'own' ? 'Own WhatsApp number saved' : 'Switched to the Ordermatrix number');
+      onToast(res.data.mode === 'own' ? 'Own WhatsApp number saved' : res.data.mode === 'pulse' ? 'Sending through Pulse' : 'Switched to the Ordermatrix number');
     } catch (e: any) {
       setFormError(e?.response?.data?.error || 'Failed to save');
     }
@@ -63,6 +63,7 @@ export default function WaSenderCard({ tenantId, canEdit, onToast }: { tenantId:
   }
 
   const own = sender?.mode === 'own';
+  const pulse = sender?.mode === 'pulse';
   const needsToken = draft?.mode === 'own' && !sender?.hasToken;
 
   return (
@@ -80,7 +81,7 @@ export default function WaSenderCard({ tenantId, canEdit, onToast }: { tenantId:
           <>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 10 }}>
               <span style={{ color: 'var(--ink-4)' }}>Sending from</span>
-              <span className={`badge ${own ? 'badge-green' : 'badge-gray'}`}>{own ? 'Own number' : 'Ordermatrix number'}</span>
+              <span className={`badge ${own || pulse ? 'badge-green' : 'badge-gray'}`}>{own ? 'Own number' : pulse ? 'Pulse connection' : 'Ordermatrix number'}</span>
             </div>
             {own && (
               <>
@@ -99,7 +100,9 @@ export default function WaSenderCard({ tenantId, canEdit, onToast }: { tenantId:
             )}
             <div style={{ fontSize: 12, color: 'var(--ink-4)', lineHeight: 1.5 }}>
               {own
-                ? 'Order placed and dispatched messages go from this tenant’s own number. Meta bills their WhatsApp account, so no free messages or credits are used.'
+                ? 'Order confirmed and dispatched messages go from this tenant’s own number. Meta bills their WhatsApp account, so no free messages or credits are used.'
+                : pulse
+                ? 'Order confirmed and dispatched messages are sent through the number connected in Pulse and appear in their inbox. Meta bills their WhatsApp account, so no free messages or credits are used.'
                 : 'Messages go from the Ordermatrix number and use the tenant’s free messages or credits.'}
             </div>
           </>
@@ -123,8 +126,9 @@ export default function WaSenderCard({ tenantId, canEdit, onToast }: { tenantId:
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {([
                 ['platform', 'Ordermatrix number', 'Uses the tenant’s free messages or credits.'],
-                ['own', 'Tenant’s own number', 'Sends from their Meta WhatsApp number. The order templates must be approved on their WABA.'],
-              ] as ['platform' | 'own', string, string][]).map(([m, label, hint]) => (
+                ['pulse', 'Pulse connection', 'Sends through the number already connected in Pulse. Needs om_order_confirmed and om_order_dispatched (with the Track order button) active on their WABA.'],
+                ['own', 'Tenant’s own number', 'Sends from their Meta WhatsApp number using a token entered here. The same two templates must be active on their WABA.'],
+              ] as ['platform' | 'own' | 'pulse', string, string][]).map(([m, label, hint]) => (
                 <label key={m} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', cursor: 'pointer' }}>
                   <input type="radio" name="wa-sender-mode" checked={draft.mode === m} onChange={() => setDraft({ ...draft, mode: m })} style={{ marginTop: 3 }} />
                   <span>
