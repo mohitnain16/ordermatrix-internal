@@ -1381,6 +1381,10 @@ export default function TenantDetailPage() {
                 <div className="card-title">Business Info</div>
               </div>
               <div className="card-body">
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 13, marginBottom: 10 }}>
+                  <span style={{ color: 'var(--ink-4)' }}>Tenant ID</span>
+                  <span className="cell-main" style={{ fontFamily: 'var(--font-mono)', fontSize: 12, userSelect: 'all', wordBreak: 'break-all', textAlign: 'right' }}>{tenant._id || tenantId}</span>
+                </div>
                 {[
                   ['Owner', tenant.ownerName],
                   ['Category', tenant.category],
