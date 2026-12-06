@@ -1330,7 +1330,7 @@ export default function TenantDetailPage() {
           <div className="stat-value" style={{ textTransform: 'capitalize', fontSize: 18 }}>{tenant.planId}</div>
         </div>
         {[
-          { label: 'Users', value: userCount },
+          { label: 'Users', value: sub?.seats ? `${userCount} / ${sub.seats} seats` : userCount },
           { label: 'Total Orders', value: orderCount },
           { label: 'Orders This Month', value: tenant.ordersThisMonth },
           { label: 'Last Active', value: lastActiveAt ? timeAgo(lastActiveAt) : '—' },
@@ -1419,7 +1419,7 @@ export default function TenantDetailPage() {
               <div className="card-body">
                 {[
                   ['Orders/mo', tenant.planLimits?.orders === 0 ? 'Unlimited' : tenant.planLimits?.orders],
-                  ['Seats', tenant.planLimits?.seats],
+                  ['Seats', sub?.seats ?? tenant.planLimits?.seats],
                   ['Features', (tenant.planLimits?.features || []).length + ' enabled'],
                 ].map(([k, v]) => (
                   <div key={k} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 10 }}>
