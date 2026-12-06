@@ -4,7 +4,7 @@ import api from '../../../../lib/api';
 import { Sk, SkRows } from '../../../../components/ui/Skeleton';
 
 interface TemplateRow { status: string; template: string; enabled: boolean; available?: boolean }
-interface Config { masterEnabled: boolean; billLink?: boolean; billLinkTemplate?: string; trackLink?: boolean; trackLinkTemplates?: Record<string, string>; templates: TemplateRow[] }
+interface Config { masterEnabled: boolean; billLink?: boolean; billLinkTemplate?: string; trackLink?: boolean; trackLinkTemplates?: Record<string, string>; firstOrderNudge?: boolean; firstOrderNudgeTemplate?: string; firstOrderNudgeDueToday?: number; firstOrderNudgeSent?: number; templates: TemplateRow[] }
 
 function Toggle({ checked, disabled, onChange, label }: { checked: boolean; disabled?: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
@@ -145,6 +145,22 @@ export default function WaTemplatesPage() {
               <Toggle label="Track order button" checked={!!cfg.trackLink} disabled={saving === 'trackLink'} onChange={(v) => save('trackLink', { trackLink: v })} />
             </div>
           </div>
+
+          {cfg.firstOrderNudgeTemplate && (
+            <div className="admin-card" style={{ marginBottom: 16 }}>
+              <div className="card-header flex-between">
+                <div>
+                  <strong>First-order reminder to new sellers</strong>
+                  <p className="page-sub">
+                    Every day at 10:30 am, sellers who signed up 20 to 72 hours ago and have no order yet get one WhatsApp reminder from the Ordermatrix number. Turn on only after Meta has approved{' '}
+                    <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12 }}>{cfg.firstOrderNudgeTemplate}</span>.
+                    {' '}Due at the next run: {cfg.firstOrderNudgeDueToday ?? 0} · sent so far: {cfg.firstOrderNudgeSent ?? 0}.
+                  </p>
+                </div>
+                <Toggle label="First-order reminder" checked={!!cfg.firstOrderNudge} disabled={saving === 'firstOrderNudge'} onChange={(v) => save('firstOrderNudge', { firstOrderNudge: v })} />
+              </div>
+            </div>
+          )}
 
           <div className="admin-card">
             <table className="admin-table">
