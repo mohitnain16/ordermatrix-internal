@@ -180,10 +180,11 @@ export default function SalesPage() {
 
       {/* Revenue KPIs */}
       {revenue && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 12, marginBottom: 24 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 12, marginBottom: 24 }}>
           {[
             { label: 'MRR', value: fmt(revenue.mrr), color: 'var(--green)' },
             { label: 'ARR', value: fmt(revenue.arr), color: 'var(--blue)' },
+            { label: `Manual plans (${revenue.manualCount ?? 0}) at list price`, value: `${fmt(revenue.manualMRR ?? 0)}/mo`, color: 'var(--amber)' },
             { label: 'Paid Tenants', value: revenue.totalPaid, color: 'var(--purple)' },
             { label: 'New This Month', value: revenue.newThisMonth, color: 'var(--accent)' },
             { label: 'Churn This Month', value: revenue.cancelledThisMonth, color: 'var(--red)' },

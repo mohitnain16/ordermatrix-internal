@@ -1,7 +1,8 @@
 'use client';
 import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { Search, X } from 'lucide-react';
+import { Search, X, Building2, User, ShoppingBag } from 'lucide-react';
+import api from '../../lib/api';
 import { getAdmin, hasRole, type AdminRole } from '../../lib/auth';
 import { NAV } from '../../lib/nav';
 
@@ -35,13 +36,36 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
     }
   }, [open]);
 
-  const results = PALETTE_ITEMS
+  const pages = PALETTE_ITEMS
     .filter(item => !admin || hasRole(admin, ...(item.roles as readonly AdminRole[])))
     .filter(item => {
       if (!query.trim()) return true;
       const q = query.toLowerCase();
       return item.label.toLowerCase().includes(q) || item.section.toLowerCase().includes(q);
     });
+
+  // Tenants, users and order ids from the API (debounced); each opens the tenant page
+  const [found, setFound] = useState<typeof pages>([]);
+  useEffect(() => {
+    const q = query.trim();
+    if (!open || q.length < 2) { setFound([]); return; }
+    let stale = false;
+    const t = setTimeout(async () => {
+      try {
+        const { data } = await api.get('/admin/search', { params: { q } });
+        if (stale) return;
+        const roles = ['superadmin', 'ops_admin', 'support'] as readonly AdminRole[];
+        setFound([
+          ...(data.tenants || []).map((x: any) => ({ href: `/superadmin/tenants/${x._id}`, label: x.businessName, section: `Tenant · ${x.planId}`, icon: Building2, roles })),
+          ...(data.users || []).filter((x: any) => x.tenantId).map((x: any) => ({ href: `/superadmin/tenants/${x.tenantId}?u=${x._id}`, label: `${x.name} · ${x.email}`, section: `User · ${x.tenantName}`, icon: User, roles })),
+          ...(data.orders || []).filter((x: any) => x.tenantId).map((x: any) => ({ href: `/superadmin/tenants/${x.tenantId}?o=${x.orderId}`, label: x.orderId, section: `Order · ${x.tenantName}`, icon: ShoppingBag, roles })),
+        ]);
+      } catch { if (!stale) setFound([]); }
+    }, 250);
+    return () => { stale = true; clearTimeout(t); };
+  }, [query, open]);
+
+  const results = [...pages, ...found];
 
   useEffect(() => { setActiveIdx(0); }, [query]);
 
@@ -85,7 +109,7 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
             value={query}
             onChange={e => setQuery(e.target.value)}
             onKeyDown={onKeyDown}
-            placeholder="Search pages…"
+            placeholder="Search pages, tenants, users, order IDs…"
             style={{
               flex: 1, border: 'none', background: 'transparent', outline: 'none',
               fontSize: 14, color: 'var(--ink)', fontFamily: 'var(--font-sans)',
@@ -103,7 +127,7 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
         <div style={{ maxHeight: 320, overflowY: 'auto', padding: '4px 0' }}>
           {results.length === 0 ? (
             <div style={{ padding: '24px 14px', fontSize: 13, color: 'var(--ink-4)', textAlign: 'center' }}>
-              No pages match "{query}"
+              Nothing matches "{query}"
             </div>
           ) : (
             results.map((item, i) => {
