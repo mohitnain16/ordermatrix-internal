@@ -7,6 +7,8 @@ import { BarChart3 } from 'lucide-react';
 interface FunnelRow {
   week: string;
   signups: number;
+  firstOrder24h: number; // first order within 24h of signup
+  firstOrder: number;    // placed at least one order
   activated: number;   // >= 10 orders in first 7 days
   capHit: number;      // hit 100-order cap
   converted: number;   // upgraded to paid
@@ -33,6 +35,8 @@ function Bar({ value, max, color }: { value: number; max: number; color: string 
 
 const STAGE_META = [
   { key: 'signups'   as const, label: 'Signups',           color: 'var(--blue)',   desc: 'New free tenants that week' },
+  { key: 'firstOrder24h' as const, label: 'Order in 24h',  color: 'var(--purple)', desc: 'First order within 24 hours of signup' },
+  { key: 'firstOrder' as const, label: 'Ever ordered',     color: 'var(--ink-2)',  desc: 'Placed at least one order' },
   { key: 'activated' as const, label: '≥10 orders in 7d',  color: 'var(--accent)', desc: 'Placed ≥10 orders within first 7 days' },
   { key: 'capHit'    as const, label: 'Cap hit',            color: 'var(--amber)',  desc: 'Hit the 100-order free cap' },
   { key: 'converted' as const, label: 'Converted',          color: 'var(--green)',  desc: 'Upgraded to a paid plan' },
@@ -41,10 +45,11 @@ const STAGE_META = [
 export default function FunnelPage() {
   const [rows, setRows]     = useState<FunnelRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [sources, setSources] = useState<{ source: string; signups: number; ordered: number; converted: number }[]>([]);
 
   useEffect(() => {
     api.get('/admin/leads/funnel')
-      .then(r => setRows(r.data.funnel))
+      .then(r => { setRows(r.data.funnel); setSources(r.data.sources || []); })
       .catch(() => {})
       .finally(() => setLoading(false));
   }, []);
@@ -55,11 +60,13 @@ export default function FunnelPage() {
   const totals = rows.reduce(
     (acc, r) => ({
       signups:   acc.signups   + r.signups,
+      firstOrder24h: acc.firstOrder24h + (r.firstOrder24h ?? 0),
+      firstOrder: acc.firstOrder + (r.firstOrder ?? 0),
       activated: acc.activated + r.activated,
       capHit:    acc.capHit    + r.capHit,
       converted: acc.converted + r.converted,
     }),
-    { signups: 0, activated: 0, capHit: 0, converted: 0 },
+    { signups: 0, firstOrder24h: 0, firstOrder: 0, activated: 0, capHit: 0, converted: 0 },
   );
 
   return (
@@ -74,13 +81,13 @@ export default function FunnelPage() {
         </div>
         <button className="btn btn-ghost btn-sm" onClick={() => {
           setLoading(true);
-          api.get('/admin/leads/funnel').then(r => setRows(r.data.funnel)).catch(() => {}).finally(() => setLoading(false));
+          api.get('/admin/leads/funnel').then(r => { setRows(r.data.funnel); setSources(r.data.sources || []); }).catch(() => {}).finally(() => setLoading(false));
         }}>Refresh</button>
       </div>
 
       {/* Summary tiles */}
       {!loading && rows.length > 0 && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12, marginBottom: 20 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 12, marginBottom: 20 }}>
           {STAGE_META.map(({ key, label, color, desc }) => {
             const count = totals[key];
             const convRate = key !== 'signups' ? pct(count, totals.signups) : null;
@@ -128,7 +135,7 @@ export default function FunnelPage() {
                 <tr>
                   <th style={{ width: 80 }}>Week of</th>
                   {STAGE_META.map(s => (
-                    <th key={s.key} style={{ minWidth: 160 }}>
+                    <th key={s.key} style={{ minWidth: 120 }}>
                       <span style={{ color: s.color }}>{s.label}</span>
                     </th>
                   ))}
@@ -143,7 +150,7 @@ export default function FunnelPage() {
                     </td>
                     {STAGE_META.map(s => (
                       <td key={s.key}>
-                        <Bar value={row[s.key]} max={maxSignups} color={s.color} />
+                        <Bar value={row[s.key] ?? 0} max={maxSignups} color={s.color} />
                       </td>
                     ))}
                     <td>
@@ -184,6 +191,25 @@ export default function FunnelPage() {
               </tbody>
             </table>
           </div>
+        </div>
+      )}
+
+      {!loading && sources.length > 0 && (
+        <div className="card" style={{ overflow: 'hidden', marginTop: 20 }}>
+          <div className="card-header"><div className="card-title">Signup source · last 12 weeks</div></div>
+          <table className="admin-table">
+            <thead><tr><th>Source</th><th>Signups</th><th>Ever ordered</th><th>Converted to paid</th></tr></thead>
+            <tbody>
+              {sources.map(s => (
+                <tr key={s.source}>
+                  <td style={{ fontWeight: 600, textTransform: 'capitalize' }}>{s.source}</td>
+                  <td>{s.signups}</td>
+                  <td>{s.ordered} <span style={{ color: 'var(--ink-4)' }}>· {pct(s.ordered, s.signups)}</span></td>
+                  <td>{s.converted} <span style={{ color: 'var(--ink-4)' }}>· {pct(s.converted, s.signups)}</span></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
     </div>
