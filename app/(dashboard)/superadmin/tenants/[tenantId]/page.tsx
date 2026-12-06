@@ -10,6 +10,7 @@ import { Sk, SkStatCard, SkDetailCard, TableSkeleton, FormSkeleton } from '../..
 import { OrderMatrixSpinner } from '../../../../../components/ui/OrderMatrixLoader';
 import WaSenderCard from '../../../../../components/wa-agent/WaSenderCard';
 import { fmtPhone } from '@/lib/phone';
+import DeleteTenantDrawer from '@/components/tenants/DeleteTenantDrawer';
 
 const fmt = (n: number) => `₹${new Intl.NumberFormat('en-IN').format(n || 0)}`;
 const fmtDate = (d: string) => d ? new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
@@ -508,6 +509,7 @@ export default function TenantDetailPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const admin = getAdmin();
+  const [deleteOpen, setDeleteOpen] = useState(false);
 
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -1157,6 +1159,7 @@ export default function TenantDetailPage() {
 
   const { tenant, subscription: sub, userCount, orderCount, notes, lastActiveAt, ordersByStatus } = data;
   const canEdit = hasRole(admin, 'superadmin', 'ops_admin');
+  const deleteDrawer = <DeleteTenantDrawer tenantId={tenantId} businessName={tenant.businessName} open={deleteOpen} onClose={() => setDeleteOpen(false)} />;
 
   const ACTIONS = {
     extendTrial: {
@@ -1320,9 +1323,14 @@ export default function TenantDetailPage() {
               <ShieldOff size={14} style={{ marginRight: 5 }} />
               {tenant.isActive ? 'Deactivate' : 'Reactivate'}
             </button>
+            {hasRole(admin, 'superadmin') && (
+              <button className="btn btn-danger btn-sm" onClick={() => setDeleteOpen(true)}>Delete</button>
+            )}
           </div>
         )}
       </div>
+
+      {deleteDrawer}
 
       {/* ── Stat cards ────────────────────────────────── */}
       <div className="tenant-stats-grid">
