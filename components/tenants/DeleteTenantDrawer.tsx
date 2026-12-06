@@ -98,7 +98,7 @@ export default function DeleteTenantDrawer({ tenantId, businessName, open, onClo
             <div className="alert alert-danger" style={{ fontSize: 13 }}>
               This tenant has a live Razorpay subscription. Cancel it in Razorpay first, otherwise the customer keeps getting charged.
             </div>
-          ) : (
+          ) : (<>
             <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 13, cursor: 'pointer' }}>
               <input type="checkbox" checked={block} onChange={e => setBlock(e.target.checked)} style={{ marginTop: 3 }} />
               <span>
@@ -110,7 +110,7 @@ export default function DeleteTenantDrawer({ tenantId, businessName, open, onClo
               <label className="form-label">Type <b>{businessName}</b> to confirm</label>
               <input className="admin-input" value={typed} onChange={e => setTyped(e.target.value)} autoComplete="off" />
             </div>
-          )}
+          </>)}
         </>
       )}
 
