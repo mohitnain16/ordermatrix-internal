@@ -4,7 +4,14 @@ import api from '../../../../lib/api';
 import { Sk, SkRows } from '../../../../components/ui/Skeleton';
 
 interface TemplateRow { status: string; template: string; enabled: boolean; available?: boolean }
-interface Config { masterEnabled: boolean; billLink?: boolean; billLinkTemplate?: string; trackLink?: boolean; trackLinkTemplates?: Record<string, string>; firstOrderNudge?: boolean; firstOrderNudgeTemplate?: string; firstOrderNudgeDueToday?: number; firstOrderNudgeSent?: number; templates: TemplateRow[] }
+interface Config { masterEnabled: boolean; billLink?: boolean; billLinkTemplate?: string; trackLink?: boolean; trackLinkTemplates?: Record<string, string>; firstOrderNudge?: boolean; firstOrderNudgeTemplate?: string; firstOrderNudgeDueToday?: number; firstOrderNudgeSent?: number; reminders?: Reminder[]; templates: TemplateRow[] }
+interface Reminder { key: string; template: string; enabled: boolean; dueToday: number; sent: number }
+// Who each reminder goes to. All run daily at 11:00 am, once per seller, from the Ordermatrix number.
+const REMINDER_COPY: Record<string, { title: string; who: string }> = {
+  firstOrderNudge2: { title: 'Second reminder to new sellers', who: 'Sellers who signed up 5 to 8 days ago and still have no order.' },
+  keepGoing: { title: 'Keep going', who: 'Sellers with 1 to 4 orders whose last order was 7 to 10 days ago.' },
+  comeBack: { title: 'Come back', who: 'Sellers with 5 or more orders whose last order was 14 to 21 days ago.' },
+};
 
 function Toggle({ checked, disabled, onChange, label }: { checked: boolean; disabled?: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
@@ -161,6 +168,22 @@ export default function WaTemplatesPage() {
               </div>
             </div>
           )}
+
+          {(cfg.reminders || []).map((r) => (
+            <div key={r.key} className="admin-card" style={{ marginBottom: 16 }}>
+              <div className="card-header flex-between">
+                <div>
+                  <strong>{REMINDER_COPY[r.key]?.title || r.key}</strong>
+                  <p className="page-sub">
+                    {REMINDER_COPY[r.key]?.who} One WhatsApp message each, at 11:00 am. Turn on only after Meta has approved{' '}
+                    <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12 }}>{r.template}</span>.
+                    {' '}Due at the next run: {r.dueToday} · sent so far: {r.sent}.
+                  </p>
+                </div>
+                <Toggle label={REMINDER_COPY[r.key]?.title || r.key} checked={r.enabled} disabled={saving === r.key} onChange={(v) => save(r.key, { [r.key]: v })} />
+              </div>
+            </div>
+          ))}
 
           <div className="admin-card">
             <table className="admin-table">
