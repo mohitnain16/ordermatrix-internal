@@ -759,9 +759,10 @@ export default function TenantDetailPage() {
   async function impersonate() {
     try {
       const res = await api.post(`/admin/tenants/${tenantId}/impersonate`);
-      const { token } = res.data;
+      // single-use 60-second code; the tenant app swaps it for the session server-side
+      const { code } = res.data;
       const base = (process.env.NEXT_PUBLIC_TENANT_APP_URL || 'https://app.ordermatrix.in').replace(/\/$/, '');
-      window.open(`${base}/en/admin-session?admin_token=${encodeURIComponent(token)}`, '_blank', 'noopener');
+      window.open(`${base}/en/admin-session?code=${encodeURIComponent(code)}`, '_blank', 'noopener');
       toast('Impersonation session opened in new tab (15 min)');
     } catch (e: any) { toast(e?.response?.data?.error || 'Failed to impersonate'); }
   }
