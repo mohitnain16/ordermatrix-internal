@@ -13,10 +13,13 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (r) => r,
   (err) => {
-    if (err.response?.status === 401 && typeof window !== 'undefined') {
+    // A wrong password is also a 401: leave it to the login form to show the error
+    const isLogin = err.config?.url?.includes('/admin/auth/login');
+    if (err.response?.status === 401 && typeof window !== 'undefined' && !isLogin) {
       localStorage.removeItem('om_admin_token');
       localStorage.removeItem('om_admin');
-      window.location.href = '/login';
+      document.cookie = 'om_admin_token=; path=/; max-age=0';
+      if (window.location.pathname !== '/login') window.location.href = '/login';
     }
     return Promise.reject(err);
   },

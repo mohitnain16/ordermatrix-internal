@@ -40,17 +40,12 @@ export default function PulsePage() {
 
   async function load() {
     setLoading(true);
+    // All three in parallel; the page shows as soon as the main numbers arrive
+    api.get('/admin/pulse/alerts').then(al => setAlerts(al.data.alerts || [])).catch(() => {});
+    api.get('/admin/orders/stats').then(os => setOrderStats(os.data)).catch(() => {});
     try {
       const res = await api.get('/admin/pulse');
       setData(res.data);
-    } catch { /**/ }
-    try {
-      const al = await api.get('/admin/pulse/alerts');
-      setAlerts(al.data.alerts || []);
-    } catch { /**/ }
-    try {
-      const os = await api.get('/admin/orders/stats');
-      setOrderStats(os.data);
     } catch { /**/ }
     setLoading(false);
   }

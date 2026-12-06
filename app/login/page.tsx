@@ -34,7 +34,9 @@ export default function LoginPage() {
       router.replace(ROLE_DEFAULT_REDIRECT[res.data.admin.role as AdminRole] || "/superadmin");
     } catch (err: any) {
       setError(
-        err?.response?.data?.error || "Login failed. Check your credentials.",
+        err?.response?.status === 429
+          ? "Too many attempts. Please wait 15 minutes and try again."
+          : err?.response?.data?.error || (err?.response ? "Login failed. Check your credentials." : "Can't reach the server. Check your connection and try again."),
       );
     } finally {
       setLoading(false);

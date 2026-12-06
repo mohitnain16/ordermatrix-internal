@@ -1,13 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server';
 
+import { getAllowedRoles, ROLE_DEFAULT_REDIRECT } from './lib/routeRoles';
+import type { AdminRole } from './lib/auth';
+
 const PUBLIC = ['/login'];
 
-const ROLE_ROUTES: Record<string, string[]> = {
-  '/superadmin/enquiries': ['superadmin', 'ops_admin', 'support'],
-  '/superadmin':           ['superadmin', 'ops_admin'],
-  '/sales':                ['superadmin', 'ops_admin', 'sales'],
-  '/support':              ['superadmin', 'ops_admin', 'support'],
-};
+// JWT payloads are base64url; atob only reads plain base64
+function readRole(token: string): AdminRole | null {
+  try {
+    const b64 = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    const role = JSON.parse(atob(b64)).role as AdminRole;
+    return role in ROLE_DEFAULT_REDIRECT ? role : null;
+  } catch {
+    return null;
+  }
+}
 
 const isDev = process.env.NODE_ENV === 'development';
 
@@ -66,23 +73,19 @@ export function middleware(req: NextRequest): NextResponse {
   const token = req.cookies.get('om_admin_token')?.value;
   if (!token) return redirectToLogin(req, csp);
 
-  // Role check — use the most-specific (longest) matching prefix so a route like
-  // /superadmin/enquiries can grant access to roles that /superadmin would deny.
-  let matchedRoute = '';
-  let matchedRoles: string[] = [];
-  for (const [route, roles] of Object.entries(ROLE_ROUTES)) {
-    if (pathname.startsWith(route) && route.length > matchedRoute.length) {
-      matchedRoute = route;
-      matchedRoles = roles;
-    }
+  // Role check — same table the sidebar and the client-side guard use (lib/routeRoles).
+  // A signed-in admin on a page their role can't open goes to their own home page, not to /login.
+  const role = readRole(token);
+  if (!role) {
+    const res = redirectToLogin(req, csp);
+    res.cookies.delete('om_admin_token'); // unreadable token: drop it so /login does not bounce back
+    return res;
   }
-  if (matchedRoute) {
-    try {
-      const payload = JSON.parse(atob(token.split('.')[1]));
-      if (!matchedRoles.includes(payload.role)) return redirectToLogin(req, csp);
-    } catch {
-      return redirectToLogin(req, csp);
-    }
+  const allowed = pathname === '/' ? [] : getAllowedRoles(pathname);
+  if (allowed && !allowed.includes(role)) {
+    const res = NextResponse.redirect(new URL(ROLE_DEFAULT_REDIRECT[role], req.url));
+    res.headers.set('Content-Security-Policy-Report-Only', csp);
+    return res;
   }
 
   const response = withNonce(req, nonce);

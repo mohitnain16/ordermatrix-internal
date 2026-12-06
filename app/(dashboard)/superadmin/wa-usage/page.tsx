@@ -45,6 +45,22 @@ export default function WaUsagePage() {
     ['Credits sold', `${totals.creditsPurchased} · ${inr(totals.amountPaid)}`],
   ] : [];
 
+  // Pulls delivered/read receipts that Pulse already has for older messages
+  const [syncing, setSyncing] = useState(false);
+  const [syncMsg, setSyncMsg] = useState('');
+  async function syncDelivery() {
+    setSyncing(true);
+    setSyncMsg('');
+    try {
+      const { data } = await api.post('/admin/wa-usage/sync-delivery');
+      setSyncMsg(`${data.updated} of ${data.checked} messages updated`);
+      load();
+    } catch (e: any) {
+      setSyncMsg(e?.response?.data?.error || 'Sync failed');
+    }
+    setSyncing(false);
+  }
+
   return (
     <div className="animate-fade-in">
       <div className="page-header flex-between">
@@ -52,7 +68,13 @@ export default function WaUsagePage() {
           <h1 className="page-title">WhatsApp Usage</h1>
           <p className="page-sub">Customer order notifications per tenant — usage, delivery and credits. Delivered/Read come from Meta delivery receipts.</p>
         </div>
-        <button className="btn btn-ghost btn-sm" onClick={load}>Refresh</button>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          {syncMsg && <span style={{ fontSize: 12, color: 'var(--ink-3)' }}>{syncMsg}</span>}
+          <button className="btn btn-ghost btn-sm" onClick={syncDelivery} disabled={syncing}>
+            {syncing ? 'Syncing…' : 'Sync delivery status'}
+          </button>
+          <button className="btn btn-ghost btn-sm" onClick={load}>Refresh</button>
+        </div>
       </div>
 
       <div className="stat-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 14, marginBottom: 16 }}>
