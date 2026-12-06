@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import api from '../../../../lib/api';
 import { SkRows } from '../../../../components/ui/Skeleton';
 import { fmtPhone } from '@/lib/phone';
+import ExportCsv from '@/components/ui/ExportCsv';
 
 const fmtDate = (d: string) => d ? new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
 
@@ -61,6 +62,15 @@ export default function TenantsPage() {
           {['free','starter','growth','pro'].map(p => <option key={p} value={p}>{p}</option>)}
         </select>
         <button className="btn btn-ghost btn-sm" onClick={load}>Refresh</button>
+        <ExportCsv<any>
+          endpoint="/admin/tenants" listKey="tenants" filename="tenants"
+          params={{ search: search || undefined, plan: plan || undefined }}
+          columns={[
+            ['Business', t => t.businessName], ['Owner', t => t.ownerName], ['Email', t => t.email], ['Phone', t => fmtPhone(t.phone)],
+            ['Plan', t => t.planId], ['Orders this month', t => t.ordersThisMonth ?? 0], ['Status', t => (t.isActive ? 'Active' : 'Inactive')],
+            ['Joined', t => (t.createdAt || '').slice(0, 10)],
+          ]}
+        />
       </div>
 
       <div className="admin-card">

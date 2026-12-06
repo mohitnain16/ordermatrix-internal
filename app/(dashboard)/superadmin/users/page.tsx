@@ -2,6 +2,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import api from '../../../../lib/api';
 import { SkRows } from '../../../../components/ui/Skeleton';
+import ExportCsv from '@/components/ui/ExportCsv';
 
 const fmtDate = (d: string) => d ? new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
 
@@ -41,7 +42,16 @@ export default function UsersPage() {
           <h1 className="page-title">All Users</h1>
           <p className="page-sub">{total} users across all tenants</p>
         </div>
-        <button className="btn btn-ghost btn-sm" onClick={load}>Refresh</button>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button className="btn btn-ghost btn-sm" onClick={load}>Refresh</button>
+          <ExportCsv<any>
+            endpoint="/admin/users" listKey="users" filename="users" params={{ search: search || undefined }}
+            columns={[
+              ['Name', u => u.name], ['Email', u => u.email], ['Tenant', u => u.tenantId?.businessName], ['Role', u => u.role],
+              ['Status', u => (u.isActive ? 'Active' : 'Inactive')], ['Joined', u => (u.createdAt || '').slice(0, 10)],
+            ]}
+          />
+        </div>
       </div>
 
       <div className="table-filter-bar">

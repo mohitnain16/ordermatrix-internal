@@ -2,6 +2,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import api from '../../../../lib/api';
 import { SkRows } from '../../../../components/ui/Skeleton';
+import ExportCsv from '@/components/ui/ExportCsv';
 
 const fmtTs = (d: string) => d ? new Date(d).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
 
@@ -52,6 +53,10 @@ export default function AdminOrdersPage() {
             style={{ width: 220 }}
           />
           <button className="btn btn-ghost btn-sm" onClick={load}>Refresh</button>
+          <ExportCsv<any>
+            endpoint="/admin/orders" listKey="orders" filename="orders" params={{ q: q || undefined }}
+            columns={[['Order ID', o => o.orderId], ['Tenant', o => o.tenantName], ['Status', o => o.status], ['Created', o => o.createdAt]]}
+          />
         </div>
       </div>
 
