@@ -2,13 +2,14 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import { Calendar, UserCheck, ShieldOff } from 'lucide-react';
+import { UserCheck, ShieldOff } from 'lucide-react';
 import api from '../../../../../lib/api';
 import { getAdmin, hasRole } from '../../../../../lib/auth';
 import { usePageTitle } from '../../../../../lib/page-title-context';
 import { Sk, SkStatCard, SkDetailCard, TableSkeleton, FormSkeleton } from '../../../../../components/ui/Skeleton';
 import { OrderMatrixSpinner } from '../../../../../components/ui/OrderMatrixLoader';
 import WaSenderCard from '../../../../../components/wa-agent/WaSenderCard';
+import { fmtPhone } from '@/lib/phone';
 
 const fmt = (n: number) => `₹${new Intl.NumberFormat('en-IN').format(n || 0)}`;
 const fmtDate = (d: string) => d ? new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
@@ -35,7 +36,6 @@ const ALL_STATUSES = [
 ] as const;
 
 const PLAN_OPTIONS = [
-  { id: 'trial',      label: 'Trial' },
   { id: 'starter',    label: 'Starter' },
   { id: 'growth',     label: 'Growth' },
   { id: 'pro',        label: 'Pro' },
@@ -693,7 +693,6 @@ export default function TenantDetailPage() {
         { id: 'products', label: 'Products' },
         { id: 'invoices', label: 'Invoices' },
         { id: 'overdue', label: 'Outstanding' },
-        { id: 'storefront', label: 'Storefront' },
       ],
     },
     {
@@ -1287,7 +1286,7 @@ export default function TenantDetailPage() {
           <div className="tenant-meta">
             <span>{tenant.email}</span>
             <span>·</span>
-            <span>{tenant.phone}</span>
+            <span>{fmtPhone(tenant.phone)}</span>
             <span>·</span>
             <span>Joined {fmtDate(tenant.createdAt)}</span>
             <span className={`badge ${tenant.isActive ? 'badge-green' : 'badge-red'}`}>
@@ -1297,10 +1296,6 @@ export default function TenantDetailPage() {
         </div>
         {canEdit && (
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', flexShrink: 0 }}>
-            <button className="btn btn-ghost btn-sm" onClick={() => setConfirmAction(ACTIONS.extendTrial)}>
-              <Calendar size={14} style={{ marginRight: 5 }} />
-              Extend Trial
-            </button>
             <button className="btn btn-outline btn-sm" onClick={() => setConfirmAction(ACTIONS.impersonate)}>
               <UserCheck size={14} style={{ marginRight: 5 }} />
               Impersonate
@@ -1322,7 +1317,6 @@ export default function TenantDetailPage() {
         <div className="stat-card">
           <div className="stat-label">Plan</div>
           <div className="stat-value" style={{ textTransform: 'capitalize', fontSize: 18 }}>{tenant.planId}</div>
-          <span className={`badge ${PLAN_BADGE[tenant.planId] || 'badge-gray'}`}>{tenant.planId}</span>
         </div>
         {[
           { label: 'Users', value: userCount },
@@ -1624,7 +1618,7 @@ export default function TenantDetailPage() {
                             <td style={{ fontFamily: 'var(--font-mono)', fontSize: 12 }}>{o.orderId || o._id?.toString().slice(-8)}</td>
                             <td>
                               <div className="cell-main">{o.customerName || o.customer?.name || '—'}</div>
-                              <div className="cell-sub">{o.customerPhone || o.customer?.phone || ''}</div>
+                              <div className="cell-sub">{fmtPhone(o.customerPhone || o.customer?.phone)}</div>
                             </td>
                             <td><span className={`badge ${STATUS_COLOR[o.status] || 'badge-gray'}`}>{STATUS_LABEL[o.status] || o.status}</span></td>
                             <td style={{ fontVariantNumeric: 'tabular-nums' }}>{o.totalAmount || o.amount ? fmt(o.totalAmount || o.amount) : '—'}</td>
@@ -1757,7 +1751,7 @@ export default function TenantDetailPage() {
                   <div className="card-body">
                     {[
                       ['Name', selectedCustomer.customer?.name],
-                      ['Phone', selectedCustomer.customer?.phone],
+                      ['Phone', fmtPhone(selectedCustomer.customer?.phone)],
                       ['Email', selectedCustomer.customer?.email || '—'],
                       ['Instagram', selectedCustomer.customer?.instagramHandle || '—'],
                       ['Total Orders', selectedCustomer.customer?.totalOrders],
@@ -1811,7 +1805,7 @@ export default function TenantDetailPage() {
                     {customers.map((c: any) => (
                       <tr key={c._id} style={{ cursor: 'pointer' }} onClick={() => loadCustomerDetail(c._id)}>
                         <td className="cell-main">{c.name}</td>
-                        <td style={{ fontFamily: 'var(--font-mono)', fontSize: 12 }}>{c.phone}</td>
+                        <td style={{ fontFamily: 'var(--font-mono)', fontSize: 12 }}>{fmtPhone(c.phone)}</td>
                         <td style={{ fontSize: 12, color: 'var(--ink-4)' }}>{c.email || '—'}</td>
                         <td style={{ fontVariantNumeric: 'tabular-nums' }}>{c.totalOrders || 0}</td>
                         <td style={{ fontVariantNumeric: 'tabular-nums' }}>{c.totalSpent ? fmt(c.totalSpent) : '—'}</td>
@@ -2289,7 +2283,7 @@ export default function TenantDetailPage() {
                         <td style={{ fontFamily: 'var(--font-mono)', fontSize: 12 }}>{o.orderId || o._id?.toString().slice(-8)}</td>
                         <td>
                           <div className="cell-main">{o.customerName || o.customer?.name || '—'}</div>
-                          <div className="cell-sub">{o.customerPhone || o.customer?.phone || ''}</div>
+                          <div className="cell-sub">{fmtPhone(o.customerPhone || o.customer?.phone)}</div>
                         </td>
                         <td><span className={`badge ${STATUS_COLOR[o.status] || 'badge-gray'}`}>{STATUS_LABEL[o.status] || o.status}</span></td>
                         <td style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{o.totalAmount ? fmt(o.totalAmount) : '—'}</td>
