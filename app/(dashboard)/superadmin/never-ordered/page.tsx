@@ -136,7 +136,14 @@ export default function NeverOrderedPage() {
                       <td>
                         <div style={{ display: 'flex', gap: 6 }}>
                           {r.waLink && (
-                            <a href={r.waLink} target="_blank" rel="noopener noreferrer" className="btn btn-ghost btn-sm" style={{ color: 'var(--green-text)' }}>
+                            <a
+                              href={r.waLink}
+                              target="om-wa-outreach" // one reused WhatsApp tab: WhatsApp Web only works in a single tab
+                              rel="noopener noreferrer"
+                              className="btn btn-ghost btn-sm"
+                              style={{ color: 'var(--green-text)' }}
+                              onClick={() => { if (!contacted) toggleContacted(r); }} // opening the chat marks them contacted
+                            >
                               <Phone size={12} style={{ marginRight: 4 }} />WhatsApp<ExternalLink size={10} style={{ marginLeft: 4 }} />
                             </a>
                           )}
