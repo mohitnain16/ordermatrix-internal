@@ -4,7 +4,8 @@ import api from '../../../../lib/api';
 import { Sk, SkRows } from '../../../../components/ui/Skeleton';
 
 interface TemplateRow { status: string; template: string; enabled: boolean; available?: boolean }
-interface Config { masterEnabled: boolean; billLink?: boolean; billLinkTemplate?: string; trackLink?: boolean; trackLinkTemplates?: Record<string, string>; firstOrderNudge?: boolean; firstOrderNudgeTemplate?: string; firstOrderNudgeDueToday?: number; firstOrderNudgeSent?: number; reminders?: Reminder[]; templates: TemplateRow[] }
+interface Config { masterEnabled: boolean; billLink?: boolean; billLinkTemplate?: string; trackLink?: boolean; trackLinkTemplates?: Record<string, string>; firstOrderNudge?: boolean; firstOrderNudgeTemplate?: string; firstOrderNudgeDueToday?: number; firstOrderNudgeSent?: number; reminders?: Reminder[]; sellerEmails?: SellerEmail[]; templates: TemplateRow[] }
+interface SellerEmail { key: string; title: string; who: string; subject: string; enabled: boolean; dueToday: number; sent: number }
 interface Reminder { key: string; template: string; enabled: boolean; dueToday: number; sent: number }
 // Who each reminder goes to. All run daily at 11:00 am, once per seller, from the Ordermatrix number.
 const REMINDER_COPY: Record<string, { title: string; who: string }> = {
@@ -74,6 +75,20 @@ export default function WaTemplatesPage() {
       setError('');
     } catch {
       setError('Failed to save');
+    } finally {
+      setSaving(null);
+    }
+  }
+
+  // Sends that mail to the signed-in admin only, so the design can be checked in a real inbox
+  const [previewNote, setPreviewNote] = useState('');
+  async function preview(key: string) {
+    setSaving(`preview:${key}`);
+    try {
+      const res = await api.post(`/admin/wa-templates/seller-emails/${key}/preview`);
+      setPreviewNote(`Preview sent to ${res.data.to}`);
+    } catch (e) {
+      setPreviewNote((e as { response?: { data?: { error?: string } } })?.response?.data?.error || 'Could not send the preview');
     } finally {
       setSaving(null);
     }
@@ -184,6 +199,37 @@ export default function WaTemplatesPage() {
               </div>
             </div>
           ))}
+
+          {!!cfg.sellerEmails?.length && (
+            <div className="admin-card" style={{ marginBottom: 16 }}>
+              <div className="card-header">
+                <strong>Seller emails</strong>
+                <p className="page-sub">
+                  Sent every day at 11:30 am to the owner&apos;s email, once per seller per mail. Test accounts and owners who unsubscribed are skipped.
+                  {previewNote && <> <strong>{previewNote}.</strong></>}
+                </p>
+              </div>
+              <div className="table-wrap">
+                <table className="admin-table">
+                  <thead>
+                    <tr><th>Email</th><th>Goes to</th><th>Due</th><th>Sent</th><th>Send</th><th></th></tr>
+                  </thead>
+                  <tbody>
+                    {cfg.sellerEmails.map((m) => (
+                      <tr key={m.key}>
+                        <td><strong>{m.title}</strong><div className="page-sub">{m.subject}</div></td>
+                        <td>{m.who}</td>
+                        <td>{m.dueToday}</td>
+                        <td>{m.sent}</td>
+                        <td><Toggle label={m.title} checked={m.enabled} disabled={saving === m.key} onChange={(v) => save(m.key, { sellerEmails: { [m.key]: v } })} /></td>
+                        <td><button className="btn btn-ghost btn-sm" disabled={saving === `preview:${m.key}`} onClick={() => preview(m.key)}>Send me a preview</button></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
 
           <div className="admin-card">
             <table className="admin-table">
