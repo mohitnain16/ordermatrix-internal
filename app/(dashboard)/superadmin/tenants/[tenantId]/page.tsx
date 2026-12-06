@@ -1411,6 +1411,17 @@ export default function TenantDetailPage() {
                     <span className="cell-main" style={{ textTransform: k === 'Vertical' ? 'capitalize' : undefined }}>{v || '—'}</span>
                   </div>
                 ))}
+                {tenant.quality && (
+                  <div style={{ fontSize: 13, marginBottom: 10 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                      <span style={{ color: 'var(--ink-4)' }}>Signup quality</span>
+                      <span className={`badge ${tenant.quality.label === 'real' ? 'badge-green' : tenant.quality.label === 'suspect' ? 'badge-red' : 'badge-gray'}`}>
+                        {tenant.quality.label === 'real' ? 'Looks real' : tenant.quality.label === 'suspect' ? 'Likely test/fake' : 'Unclear'}
+                      </span>
+                    </div>
+                    <div style={{ fontSize: 12, color: 'var(--ink-3)', marginTop: 4, textAlign: 'right' }}>{(tenant.quality.reasons || []).join(' · ')}</div>
+                  </div>
+                )}
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 13 }}>
                   <span style={{ color: 'var(--ink-4)' }}>Internal / test</span>
                   {canEdit ? (
