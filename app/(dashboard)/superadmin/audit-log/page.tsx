@@ -2,8 +2,25 @@
 import { useState, useEffect, useCallback } from 'react';
 import api from '../../../../lib/api';
 import { SkRows } from '../../../../components/ui/Skeleton';
+import Link from 'next/link';
 
 const fmtTs = (d: string) => d ? new Date(d).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
+
+const VERB: Record<string, string> = { POST: 'Created', PUT: 'Updated', PATCH: 'Updated', DELETE: 'Deleted' };
+const NOUN: Record<string, string> = {
+  tenants: 'tenant', subscriptions: 'subscription', users: 'user', coupons: 'coupon', enquiries: 'enquiry',
+  'wa-templates': 'WhatsApp templates', 'wa-sender': 'WhatsApp sender', 'wa-agent': 'WhatsApp agent', 'email-templates': 'email template',
+  verticals: 'vertical', couriers: 'courier', team: 'team member', plan: 'plan', features: 'features', details: 'details',
+  settings: 'settings', notes: 'note', leads: 'lead', contacted: 'contacted flag', 'console-sso': 'console sign-in',
+  impersonate: 'impersonation', deactivate: 'deactivation', reactivate: 'reactivation', reply: 'reply', support: 'support',
+};
+// "PATCH /admin/tenants/6b12…/plan" → "Updated tenant · plan"
+function describe(action = '') {
+  const [method, path = ''] = action.split(' ');
+  const parts = path.split('?')[0].split('/').filter(p => p && p !== 'admin' && !/^[a-f0-9]{24}$/i.test(p) && !/^\d+$/.test(p));
+  if (!parts.length) return action;
+  return `${VERB[method] || method} ${parts.map(p => NOUN[p] || p.replace(/-/g, ' ')).join(' · ')}`;
+}
 
 export default function AuditLogPage() {
   const [logs, setLogs] = useState<any[]>([]);
@@ -39,9 +56,9 @@ export default function AuditLogPage() {
       <div className="admin-card">
         <div className="table-shell">
         <table className="admin-table">
-          <thead><tr><th>Admin</th><th>Action</th><th>Status</th><th>IP</th><th>Time</th></tr></thead>
+          <thead><tr><th>Admin</th><th>Action</th><th>Tenant</th><th>Status</th><th>IP</th><th>Time</th></tr></thead>
           <tbody>
-            {loading ? <SkRows rows={12} cols={5} /> : (
+            {loading ? <SkRows rows={12} cols={6} /> : (
               <>
                 {logs.map(l => (
                   <tr key={l._id}>
@@ -49,8 +66,14 @@ export default function AuditLogPage() {
                       <div className="cell-main" style={{ fontSize: 12 }}>{l.actor?.name || '—'}</div>
                       <div className="cell-sub">{l.actorEmail}</div>
                     </td>
-                    <td className="text-truncate cell-mono" style={{ fontSize: 11, maxWidth: 320 }}>
-                      {l.action}
+                    <td style={{ maxWidth: 320 }}>
+                      <div className="cell-main" style={{ fontSize: 12 }}>{describe(l.action)}</div>
+                      <div className="cell-sub cell-mono text-truncate" style={{ fontSize: 10 }}>{l.action}</div>
+                    </td>
+                    <td style={{ fontSize: 12 }}>
+                      {l.targetTenantId?._id
+                        ? <Link href={`/superadmin/tenants/${l.targetTenantId._id}`} style={{ color: 'var(--ink)', textDecoration: 'none' }}>{l.targetTenantId.businessName}</Link>
+                        : '—'}
                     </td>
                     <td>
                       <span className={`badge ${l.statusCode < 300 ? 'badge-green' : l.statusCode < 500 ? 'badge-gold' : 'badge-red'}`}>
@@ -62,7 +85,7 @@ export default function AuditLogPage() {
                   </tr>
                 ))}
                 {logs.length === 0 && (
-                  <tr><td colSpan={5}>
+                  <tr><td colSpan={6}>
                     <div className="empty-state">
                       <div className="empty-state-icon">📋</div>
                       <div className="empty-state-title">No audit entries yet</div>
