@@ -99,6 +99,7 @@ export const NAV: NavGroup[] = [
     roles: ['superadmin', 'ops_admin'],
     items: [
       { href: '/superadmin/audit-log',  label: 'Audit Log',  icon: FileText                                      },
+      { href: '/superadmin/blocked-signups', label: 'Blocked Signups', icon: ShieldCheck                         },
       { href: '/superadmin/verticals', label: 'Verticals',  icon: Layers,      roles: ['superadmin'] as const  },
       { href: '/superadmin/couriers',  label: 'Couriers',   icon: Truck,       roles: ['superadmin'] as const  },
       { href: '/superadmin/team',      label: 'Team',       icon: ShieldCheck, roles: ['superadmin'] as const  },

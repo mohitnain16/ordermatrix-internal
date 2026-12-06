@@ -25,12 +25,13 @@ export default function DeleteTenantDrawer({ tenantId, businessName, open, onClo
   const router = useRouter();
   const [preview, setPreview] = useState<Preview | null>(null);
   const [typed, setTyped] = useState('');
+  const [block, setBlock] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
     if (!open) return;
-    setPreview(null); setTyped(''); setError('');
+    setPreview(null); setTyped(''); setError(''); setBlock(true);
     api.get(`/admin/tenants/${tenantId}/delete-preview`)
       .then(r => setPreview(r.data))
       .catch(e => setError(e?.response?.data?.error || 'Could not load what would be deleted'));
@@ -42,7 +43,7 @@ export default function DeleteTenantDrawer({ tenantId, businessName, open, onClo
   async function remove() {
     setBusy(true); setError('');
     try {
-      await api.delete(`/admin/tenants/${tenantId}`, { data: { confirm: typed.trim() } });
+      await api.delete(`/admin/tenants/${tenantId}`, { data: { confirm: typed.trim(), block } });
       router.replace('/superadmin/tenants');
     } catch (e: any) {
       setError(e?.response?.data?.error || 'Delete failed');
@@ -97,12 +98,19 @@ export default function DeleteTenantDrawer({ tenantId, businessName, open, onClo
             <div className="alert alert-danger" style={{ fontSize: 13 }}>
               This tenant has a live Razorpay subscription. Cancel it in Razorpay first, otherwise the customer keeps getting charged.
             </div>
-          ) : (
+          ) : (<>
+            <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 13, cursor: 'pointer' }}>
+              <input type="checkbox" checked={block} onChange={e => setBlock(e.target.checked)} style={{ marginTop: 3 }} />
+              <span>
+                Block this tenant&apos;s email and WhatsApp number from signing up again
+                <span style={{ display: 'block', fontSize: 12, color: 'var(--ink-3)' }}>You can unblock them later under System → Blocked Signups. Untick for your own test accounts.</span>
+              </span>
+            </label>
             <div>
               <label className="form-label">Type <b>{businessName}</b> to confirm</label>
               <input className="admin-input" value={typed} onChange={e => setTyped(e.target.value)} autoComplete="off" />
             </div>
-          )}
+          </>)}
         </>
       )}
 
