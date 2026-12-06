@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import api from '../../../../../lib/api';
 import { Sk, SkRows } from '../../../../../components/ui/Skeleton';
+import { fmtPhone } from '@/lib/phone';
 
 interface Counts { attempted: number; accepted: number; failed: number; delivered: number; read: number }
 interface Log {
@@ -73,7 +74,7 @@ export default function WaUsageDetailPage() {
           {d ? (
             <>
               <h1 className="page-title">{d.tenant.businessName}</h1>
-              <p className="page-sub">{d.tenant.email}{d.tenant.phone ? ` · ${d.tenant.phone}` : ''} · {d.tenant.planId} plan · COD confirmation {d.tenant.codConfirm.enabled ? 'on' : 'off'}</p>
+              <p className="page-sub">{d.tenant.email}{d.tenant.phone ? ` · ${fmtPhone(d.tenant.phone)}` : ''} · {d.tenant.planId} plan · COD confirmation {d.tenant.codConfirm.enabled ? 'on' : 'off'}</p>
             </>
           ) : <><Sk w="240px" h={22} mb={8} /><Sk w="360px" h={12} /></>}
         </div>

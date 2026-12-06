@@ -15,6 +15,7 @@ const STATUS_BADGE: Record<string, string> = {
 };
 
 const PLANS = ['starter', 'growth', 'pro'] as const;
+const FILTER_PLANS = ['free', ...PLANS];
 const STATUSES = ['active', 'trialing', 'past_due', 'cancelled'] as const;
 const CYCLES = ['monthly', 'annual'] as const;
 
@@ -117,7 +118,7 @@ export default function SubscriptionsPage() {
         </select>
         <select className="admin-input" style={{ maxWidth: 140 }} value={plan} onChange={e => { setPlan(e.target.value); setPage(1); }}>
           <option value="">All Plans</option>
-          {PLANS.map(p => <option key={p} value={p}>{p}</option>)}
+          {FILTER_PLANS.map(p => <option key={p} value={p}>{p}</option>)}
         </select>
       </div>
 

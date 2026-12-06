@@ -5,7 +5,7 @@ import { Bell, Sun, Moon, AlignLeft, Search, LogOut, ChevronDown } from 'lucide-
 import { getAdmin, clearAuth } from '../../lib/auth';
 import { usePageTitle } from '../../lib/page-title-context';
 import { useTheme } from '../../hooks/useTheme';
-import { resolveNavSection } from '../../lib/nav';
+import { NAV, resolveNavSection } from '../../lib/nav';
 
 const PAGE_TITLES: Record<string, string> = {
   '/superadmin':                'Platform Pulse',
@@ -45,7 +45,8 @@ function resolveTitle(pathname: string): string {
   if (PAGE_TITLES[pathname]) return PAGE_TITLES[pathname];
   if (pathname.startsWith('/superadmin/tenants/')) return 'Tenant Detail';
   if (pathname.startsWith('/superadmin/wa-agent/')) return 'WA Agent Detail';
-  return '';
+  if (pathname.startsWith('/superadmin/wa-usage/')) return 'WhatsApp Usage Detail';
+  return NAV.flatMap(g => g.items).find(i => i.href === pathname)?.label || '';
 }
 
 interface TopbarProps {

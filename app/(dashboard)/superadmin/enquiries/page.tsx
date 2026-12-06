@@ -3,6 +3,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import api from '../../../../lib/api';
 import { Sk, SkRows } from '../../../../components/ui/Skeleton';
 import { OrderMatrixSpinner } from '../../../../components/ui/OrderMatrixLoader';
+import { fmtPhone } from '@/lib/phone';
 
 const fmtDate = (d: string) =>
   d ? new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
@@ -304,7 +305,7 @@ export default function EnquiriesPage() {
                   <a href={`mailto:${selected.email}`} style={{ fontSize: 13, color: 'var(--accent)', fontFamily: 'var(--font-mono)', textDecoration: 'none' }}>
                     {selected.email}
                   </a>
-                  {selected.phone && <div style={{ fontSize: 12, color: 'var(--ink-4)', marginTop: 2 }}>{selected.phone}</div>}
+                  {selected.phone && <div style={{ fontSize: 12, color: 'var(--ink-4)', marginTop: 2 }}>{fmtPhone(selected.phone)}</div>}
                   {selected.company && <div style={{ fontSize: 12, color: 'var(--ink-3)', marginTop: 1 }}>{selected.company}</div>}
                 </div>
                 <span className={`badge ${STATUS_BADGE[selected.status] || 'badge-gray'}`} style={{ textTransform: 'capitalize', flexShrink: 0 }}>
