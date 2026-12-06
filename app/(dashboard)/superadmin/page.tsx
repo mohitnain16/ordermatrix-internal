@@ -34,6 +34,8 @@ export default function PulsePage() {
   const [loading, setLoading] = useState(true);
   const [orderStats, setOrderStats] = useState<{ total: number; today: number; last7d: number; last30d: number } | null>(null);
 
+  const [alerts, setAlerts] = useState<{ key: string; level: 'red' | 'amber'; count: number; label: string; detail?: string; href?: string }[]>([]);
+
   useEffect(() => { load(); }, []);
 
   async function load() {
@@ -41,6 +43,10 @@ export default function PulsePage() {
     try {
       const res = await api.get('/admin/pulse');
       setData(res.data);
+    } catch { /**/ }
+    try {
+      const al = await api.get('/admin/pulse/alerts');
+      setAlerts(al.data.alerts || []);
     } catch { /**/ }
     try {
       const os = await api.get('/admin/orders/stats');
@@ -80,6 +86,21 @@ export default function PulsePage() {
         </div>
         <button onClick={load} className="btn btn-ghost btn-sm">Refresh</button>
       </div>
+
+      {alerts.length > 0 && (
+        <div className="admin-card" style={{ marginBottom: 20, padding: '6px 16px' }}>
+          {alerts.map((a, i) => (
+            <div key={a.key} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0', fontSize: 13, borderTop: i ? '1px solid var(--line)' : undefined }}>
+              <span className={`badge badge-${a.level}`} style={{ minWidth: 28, textAlign: 'center' }}>{a.count}</span>
+              <span style={{ flex: 1, color: 'var(--ink-2)' }}>
+                {a.label}
+                {a.detail && <span style={{ color: 'var(--ink-4)' }}> · {a.detail}</span>}
+              </span>
+              {a.href && <Link href={a.href} style={{ fontSize: 12, color: 'var(--accent)', textDecoration: 'none', fontWeight: 600 }}>View →</Link>}
+            </div>
+          ))}
+        </div>
+      )}
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 14, marginBottom: 20 }}>
         <StatCard label="Total Tenants"  value={data.totalTenants}  sub={`${data.activeTenants} active`}                 color="var(--ink)" />
