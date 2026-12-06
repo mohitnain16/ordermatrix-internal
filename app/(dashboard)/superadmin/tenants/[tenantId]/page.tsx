@@ -716,6 +716,17 @@ export default function TenantDetailPage() {
     },
   ], [admin]);
 
+  // Internal/test tenants are left out of every platform metric
+  async function toggleInternal() {
+    try {
+      await api.patch(`/admin/tenants/${tenantId}/details`, { isInternal: !tenant?.isInternal });
+      toast(tenant?.isInternal ? 'Tenant counted in metrics again' : 'Marked as internal/test');
+      load();
+    } catch {
+      toast('Failed to update tenant');
+    }
+  }
+
   async function load() {
     setLoading(true);
     try {
@@ -1381,17 +1392,24 @@ export default function TenantDetailPage() {
                 </div>
                 {[
                   ['Owner', tenant.ownerName],
-                  ['Category', tenant.category],
+                  ['Vertical', tenant.verticalKey || tenant.category],
                   ['Slug', tenant.slug],
                   ['Joined', fmtDate(tenant.createdAt)],
-                  ['Trial Ends', fmtDate(tenant.trialEndsAt)],
                   ['Status', tenant.isActive ? 'Active' : 'Inactive'],
                 ].map(([k, v]) => (
                   <div key={k} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 10 }}>
                     <span style={{ color: 'var(--ink-4)' }}>{k}</span>
-                    <span className="cell-main">{v || '—'}</span>
+                    <span className="cell-main" style={{ textTransform: k === 'Vertical' ? 'capitalize' : undefined }}>{v || '—'}</span>
                   </div>
                 ))}
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 13 }}>
+                  <span style={{ color: 'var(--ink-4)' }}>Internal / test</span>
+                  {canEdit ? (
+                    <button className="btn btn-ghost btn-sm" onClick={toggleInternal}>
+                      {tenant.isInternal ? 'Yes · unmark' : 'No · mark as test'}
+                    </button>
+                  ) : <span className="cell-main">{tenant.isInternal ? 'Yes' : 'No'}</span>}
+                </div>
               </div>
             </div>
             <div className="admin-card">
