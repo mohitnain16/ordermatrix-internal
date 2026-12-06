@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import api from '../../../../lib/api';
 import { SkRows } from '../../../../components/ui/Skeleton';
+import { fmtPhone } from '@/lib/phone';
 
 const fmtDate = (d: string) => d ? new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: '2-digit' }) : '—';
 
@@ -95,7 +96,7 @@ export default function SupportIssuesPage() {
                     <tr key={t._id}>
                       <td style={{ fontWeight: 500 }}>{t.businessName}</td>
                       <td style={{ fontFamily: 'var(--font-mono)', fontSize: 12 }}>{t.email}</td>
-                      <td style={{ fontFamily: 'var(--font-mono)', fontSize: 12 }}>{t.phone || '—'}</td>
+                      <td style={{ fontFamily: 'var(--font-mono)', fontSize: 12 }}>{fmtPhone(t.phone) || '—'}</td>
                       <td><span style={{ fontSize: 12, color: 'var(--red)', fontWeight: 600 }}>{fmtDate(t.trialEndsAt)}</span></td>
                       <td style={{ fontFamily: 'var(--font-mono)' }}>{t.ordersThisMonth ?? '—'}</td>
                       <td><Link href={`/superadmin/tenants/${t._id}`} className="btn btn-ghost btn-sm">View Tenant →</Link></td>
@@ -132,7 +133,7 @@ export default function SupportIssuesPage() {
                     <tr key={s._id}>
                       <td style={{ fontWeight: 500 }}>{s.tenantId?.businessName}</td>
                       <td style={{ fontFamily: 'var(--font-mono)', fontSize: 12 }}>{s.tenantId?.email}</td>
-                      <td style={{ fontFamily: 'var(--font-mono)', fontSize: 12 }}>{s.tenantId?.phone || '—'}</td>
+                      <td style={{ fontFamily: 'var(--font-mono)', fontSize: 12 }}>{fmtPhone(s.tenantId?.phone) || '—'}</td>
                       <td style={{ textTransform: 'capitalize' }}>{s.planId}</td>
                       <td style={{ textTransform: 'capitalize', fontSize: 12 }}>{s.billingCycle || '—'}</td>
                       <td>

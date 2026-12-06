@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import api from '../../../../lib/api';
 import { SkRows } from '../../../../components/ui/Skeleton';
+import { fmtPhone } from '@/lib/phone';
 
 const fmtDate = (d: string) => d ? new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
 
@@ -57,7 +58,7 @@ export default function TenantsPage() {
         />
         <select className="admin-input" style={{ maxWidth: 140 }} value={plan} onChange={e => { setPlan(e.target.value); setPage(1); }}>
           <option value="">All Plans</option>
-          {['trial','free','starter','growth','pro'].map(p => <option key={p} value={p}>{p}</option>)}
+          {['free','starter','growth','pro'].map(p => <option key={p} value={p}>{p}</option>)}
         </select>
         <button className="btn btn-ghost btn-sm" onClick={load}>Refresh</button>
       </div>
@@ -78,7 +79,7 @@ export default function TenantsPage() {
                   <tr key={t._id} onPointerEnter={() => router.prefetch(`/superadmin/tenants/${t._id}`)}>
                     <td data-label="Business"><span className="cell-main">{t.businessName}</span></td>
                     <td data-label="Email" style={{ fontFamily: 'var(--font-mono)', fontSize: 12 }}>{t.email}</td>
-                    <td data-label="Phone" style={{ fontFamily: 'var(--font-mono)', fontSize: 12 }}>{t.phone}</td>
+                    <td data-label="Phone" style={{ fontFamily: 'var(--font-mono)', fontSize: 12 }}>{fmtPhone(t.phone)}</td>
                     <td data-label="Plan"><span className={`badge ${PLAN_BADGE[t.planId] || 'badge-gray'}`} style={{ textTransform: 'capitalize' }}>{t.planId}</span></td>
                     <td data-label="Orders/mo" style={{ fontFamily: 'var(--font-mono)' }}>{t.ordersThisMonth}</td>
                     <td data-label="Status"><span className={`badge ${t.isActive ? 'badge-green' : 'badge-red'}`}>{t.isActive ? 'Active' : 'Inactive'}</span></td>

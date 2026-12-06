@@ -3,6 +3,7 @@ import { useState, useEffect, useCallback } from 'react';
 import api from '../../../../lib/api';
 import { SkRows } from '../../../../components/ui/Skeleton';
 import { Flame, Phone, CheckCircle2, Circle, ExternalLink, ArrowUpDown } from 'lucide-react';
+import { fmtPhone } from '@/lib/phone';
 
 type LeadReason = 'approaching_cap' | 'locked_tab' | 'samples_exhausted';
 
@@ -206,7 +207,7 @@ export default function HotLeadsPage() {
                       </td>
 
                       <td style={{ fontSize: 12, color: 'var(--ink-2)', fontVariantNumeric: 'tabular-nums' }}>
-                        {lead.phone || '—'}
+                        {fmtPhone(lead.phone) || '—'}
                       </td>
 
                       <td>

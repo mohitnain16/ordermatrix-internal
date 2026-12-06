@@ -3,6 +3,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import api from '../../../lib/api';
 import { OrderMatrixSpinner } from '../../../components/ui/OrderMatrixLoader';
+import { fmtPhone } from '@/lib/phone';
 
 const fmtDate = (d: string) => d ? new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }) : '—';
 
@@ -85,7 +86,7 @@ export default function SupportPage() {
                     <tr key={t._id}>
                       <td className="cell-main">{t.businessName}</td>
                       <td style={{ fontFamily: 'var(--font-mono)', fontSize: 12 }}>{t.email}</td>
-                      <td style={{ fontFamily: 'var(--font-mono)', fontSize: 12 }}>{t.phone}</td>
+                      <td style={{ fontFamily: 'var(--font-mono)', fontSize: 12 }}>{fmtPhone(t.phone)}</td>
                       <td><span className={`badge ${PLAN_BADGE[t.planId] || 'badge-gray'}`} style={{ textTransform: 'capitalize' }}>{t.planId}</span></td>
                       <td style={{ fontFamily: 'var(--font-mono)' }}>{t.ordersThisMonth}</td>
                       <td>
