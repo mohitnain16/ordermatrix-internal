@@ -2,9 +2,10 @@
 import { useState, useEffect, useCallback } from 'react';
 import api from '../../../../lib/api';
 import { Sk, SkRows } from '../../../../components/ui/Skeleton';
+import Drawer from '../../../../components/ui/Drawer';
 
 interface TemplateRow { status: string; template: string; enabled: boolean; available?: boolean }
-interface Config { masterEnabled: boolean; billLink?: boolean; billLinkTemplate?: string; trackLink?: boolean; trackLinkTemplates?: Record<string, string>; firstOrderNudge?: boolean; firstOrderNudgeTemplate?: string; firstOrderNudgeDueToday?: number; firstOrderNudgeSent?: number; reminders?: Reminder[]; sellerEmails?: SellerEmail[]; templates: TemplateRow[] }
+interface Config { masterEnabled: boolean; freeWaQuota?: number; billLink?: boolean; billLinkTemplate?: string; trackLink?: boolean; trackLinkTemplates?: Record<string, string>; firstOrderNudge?: boolean; firstOrderNudgeTemplate?: string; firstOrderNudgeDueToday?: number; firstOrderNudgeSent?: number; reminders?: Reminder[]; sellerEmails?: SellerEmail[]; templates: TemplateRow[] }
 interface SellerEmail { key: string; title: string; who: string; subject: string; enabled: boolean; dueToday: number; sent: number }
 interface Reminder { key: string; template: string; enabled: boolean; dueToday: number; sent: number }
 // Who each reminder goes to. All run daily at 11:00 am, once per seller, from the Ordermatrix number.
@@ -80,6 +81,15 @@ export default function WaTemplatesPage() {
     }
   }
 
+  // Free messages for new Free-plan tenants: edited in the drawer, saved with the rest of this config
+  const [quotaDraft, setQuotaDraft] = useState<string | null>(null);
+  const quotaNum = Number(quotaDraft);
+  const quotaValid = quotaDraft !== null && /^\d+$/.test(quotaDraft.trim()) && quotaNum <= 1000;
+  async function saveQuota() {
+    await save('freeWaQuota', { freeWaQuota: quotaNum });
+    setQuotaDraft(null);
+  }
+
   // Sends that mail to the signed-in admin only, so the design can be checked in a real inbox
   const [previewNote, setPreviewNote] = useState('');
   async function preview(key: string) {
@@ -136,6 +146,19 @@ export default function WaTemplatesPage() {
                 <p className="page-sub">Master switch. When off, no order message is sent for any status.</p>
               </div>
               <Toggle label="Customer order notifications" checked={cfg.masterEnabled} disabled={saving === 'master'} onChange={(v) => save('master', { masterEnabled: v })} />
+            </div>
+          </div>
+
+          <div className="admin-card" style={{ marginBottom: 16 }}>
+            <div className="card-header flex-between">
+              <div>
+                <strong>Free messages for new Free-plan tenants: {cfg.freeWaQuota ?? 2}</strong>
+                <p className="page-sub">
+                  How many customer order messages (order placed, dispatched) a Free tenant gets before buying credits.
+                  Applies to tenants who sign up after a change. Existing tenants keep what they were given.
+                </p>
+              </div>
+              <button className="btn btn-ghost btn-sm" onClick={() => setQuotaDraft(String(cfg.freeWaQuota ?? 2))}>Edit</button>
             </div>
           </div>
 
@@ -251,6 +274,28 @@ export default function WaTemplatesPage() {
           </div>
         </>
       )}
+
+      <Drawer
+        open={quotaDraft !== null}
+        title="Free messages"
+        subtitle="New Free-plan tenants"
+        onClose={() => setQuotaDraft(null)}
+        footer={
+          <>
+            <button className="btn btn-ghost btn-sm" onClick={() => setQuotaDraft(null)}>Cancel</button>
+            <button className="btn btn-primary btn-sm" onClick={saveQuota} disabled={!quotaValid || saving === 'freeWaQuota'}>
+              {saving === 'freeWaQuota' ? 'Saving…' : 'Save'}
+            </button>
+          </>
+        }
+      >
+        <label className="form-label" htmlFor="free-wa-quota">Free messages per new tenant</label>
+        <input id="free-wa-quota" className="admin-input" inputMode="numeric" value={quotaDraft ?? ''} onChange={(e) => setQuotaDraft(e.target.value)} />
+        <p className="page-sub" style={{ marginTop: 8 }}>
+          A whole number from 0 to 1000. With 2, a tenant&apos;s first order gets its placed and dispatched messages free.
+          Tenants who have already signed up are not changed.
+        </p>
+      </Drawer>
     </div>
   );
 }
