@@ -7,7 +7,7 @@ import { Sk, SkRows } from '../../../../components/ui/Skeleton';
 interface Row {
   tenantId: string; businessName: string; email?: string; planId?: string;
   attempted: number; accepted: number; failed: number; delivered: number; read: number; deliveryRate: number;
-  lastAt?: string; freeUsed: number; creditsLeft: number; creditsPurchased: number; amountPaid: number;
+  lastAt?: string; freeUsed: number; freeQuota?: number; creditsLeft: number; creditsPurchased: number; amountPaid: number;
 }
 interface Totals { tenants: number; attempted: number; accepted: number; failed: number; delivered: number; read: number; creditsPurchased: number; amountPaid: number }
 
@@ -125,7 +125,7 @@ export default function WaUsagePage() {
                   <td data-label="Read">{r.read}</td>
                   <td data-label="Failed" style={{ color: r.failed ? 'var(--red, #c00)' : undefined }}>{r.failed}</td>
                   <td data-label="Delivery %">{r.accepted ? `${r.deliveryRate}%` : '—'}</td>
-                  <td data-label="Free used">{r.freeUsed}</td>
+                  <td data-label="Free used">{r.freeUsed}{r.freeQuota != null && ` / ${r.freeQuota}`}</td>
                   <td data-label="Credits left">{r.creditsLeft}</td>
                   <td data-label="Credits bought">{r.creditsPurchased ? `${r.creditsPurchased} · ${inr(r.amountPaid)}` : '—'}</td>
                   <td data-label="Last sent" className="cell-sub">{fmtDT(r.lastAt)}</td>

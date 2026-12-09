@@ -12,7 +12,7 @@ interface Log {
   status: 'sent' | 'failed'; deliveryStatus?: string; failureReason?: string; wamid?: string; createdAt: string; deliveredAt?: string; readAt?: string;
 }
 interface Detail {
-  tenant: { _id: string; businessName: string; email?: string; phone?: string; planId?: string; freeUsed: number; creditsLeft: number; codConfirm: { enabled: boolean } };
+  tenant: { _id: string; businessName: string; email?: string; phone?: string; planId?: string; freeUsed: number; freeQuota?: number; creditsLeft: number; codConfirm: { enabled: boolean } };
   summary: Counts & { deliveryRate: number };
   byTemplate: (Counts & { template: string })[];
   byOrderStatus: (Counts & { orderStatus: string })[];
@@ -86,7 +86,7 @@ export default function WaUsageDetailPage() {
         {!d ? Array.from({ length: 6 }, (_, i) => <div className="stat-card" key={i}><Sk w="50%" h={10} mb={10} /><Sk w="40%" h={26} /></div>) : ([
           ['Messages used', d.summary.attempted], ['Delivered', d.summary.delivered], ['Read', d.summary.read],
           ['Failed', d.summary.failed], ['Delivery rate', d.summary.accepted ? `${d.summary.deliveryRate}%` : '—'],
-          ['Free used / credits left', `${d.tenant.freeUsed} / ${d.tenant.creditsLeft}`],
+          ['Free used / credits left', `${d.tenant.freeUsed}${d.tenant.freeQuota != null ? ` of ${d.tenant.freeQuota}` : ''} / ${d.tenant.creditsLeft}`],
         ] as [string, string | number][]).map(([label, value]) => (
           <div className="stat-card" key={label}><div className="stat-label">{label}</div><div className="stat-value">{value}</div></div>
         ))}
