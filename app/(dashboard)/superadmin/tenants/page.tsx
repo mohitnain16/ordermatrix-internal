@@ -13,7 +13,7 @@ const PLAN_BADGE: Record<string, string> = {
   trial: 'badge-gray', free: 'badge-gray', starter: 'badge-gray', growth: 'badge-green', pro: 'badge-gold',
 };
 
-interface Tenant { _id: string; businessName: string; email: string; phone: string; planId: string; isActive: boolean; ordersThisMonth: number; createdAt: string; category: string; emailVerified: boolean | null; phoneVerified: boolean | null; isInternal?: boolean; quality?: { label: 'real' | 'unclear' | 'suspect'; reasons: string[] }; }
+interface Tenant { _id: string; businessName: string; email: string; phone: string; planId: string; isActive: boolean; ordersThisMonth: number; createdAt: string; category: string; emailVerified: boolean | null; phoneVerified: boolean | null; isInternal?: boolean; quality?: { label: 'real' | 'unclear' | 'suspect'; reasons: string[] }; acquisition?: { city?: string; region?: string }; }
 
 // Signup quality from the API: a label with its reasons. It never hides or deletes anything.
 const QUALITY: Record<string, [label: string, badge: string]> = {
@@ -80,6 +80,7 @@ export default function TenantsPage() {
             ['Plan', t => t.planId], ['Orders this month', t => t.ordersThisMonth ?? 0], ['Status', t => (t.isActive ? 'Active' : 'Inactive')],
             ['Signup quality', t => QUALITY[t.quality?.label]?.[0] || ''], ['Why', t => (t.quality?.reasons || []).join('; ')],
             ['Joined', t => (t.createdAt || '').slice(0, 10)],
+            ['City', t => t.acquisition?.city || ''],
           ]}
         />
       </div>
@@ -120,7 +121,7 @@ export default function TenantsPage() {
                         : t.phoneVerified === false ? <span className="badge badge-red" style={{ fontSize: 10 }}>✗</span>
                         : <span style={{ color: 'var(--ink-4)' }}>—</span>}
                     </td>
-                    <td data-label="Joined" className="cell-sub">{fmtDate(t.createdAt)}</td>
+                    <td data-label="Joined" className="cell-sub">{fmtDate(t.createdAt)}{t.acquisition?.city && <div>{t.acquisition.city}</div>}</td>
                     <td><Link href={`/superadmin/tenants/${t._id}`} className="btn btn-ghost btn-sm">View →</Link></td>
                   </tr>
                 ))}

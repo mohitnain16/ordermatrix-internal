@@ -1537,7 +1537,10 @@ export default function TenantDetailPage() {
                     ['Signup Method', sd.signupMethod === 'google' ? 'Google OAuth'
                       : sd.signupMethod === 'google+password' ? 'Google + Password'
                       : 'Email / Password'],
-                    ['Signup Source', <span style={{ color: 'var(--ink-4)', fontStyle: 'italic' }}>Not tracked</span>],
+                    ['Signup Source', sd.signupSource?.source || <span style={{ color: 'var(--ink-4)', fontStyle: 'italic' }}>Not captured</span>],
+                    ...(['medium', 'campaign', 'content'] as const).filter(k => sd.signupSource?.[k]).map(k => [`UTM ${k}`, sd.signupSource[k]] as [string, React.ReactNode]),
+                    ...(sd.signupSource?.referrer ? [['Came from', sd.signupSource.referrer] as [string, React.ReactNode]] : []),
+                    ['Signup City', [sd.signupSource?.city, sd.signupSource?.region, sd.signupSource?.country].filter(Boolean).join(', ') || <span style={{ color: 'var(--ink-4)', fontStyle: 'italic' }}>Not captured</span>],
                     ['Vertical', sd.verticalKey || '—'],
                   ] as [string, React.ReactNode][]).map(([k, v]) => (
                     <div key={k} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 10, borderBottom: '1px solid var(--line)', paddingBottom: 10 }}>
