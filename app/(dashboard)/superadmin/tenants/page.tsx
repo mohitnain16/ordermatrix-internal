@@ -13,7 +13,9 @@ const PLAN_BADGE: Record<string, string> = {
   trial: 'badge-gray', free: 'badge-gray', starter: 'badge-gray', growth: 'badge-green', pro: 'badge-gold',
 };
 
-interface Tenant { _id: string; businessName: string; email: string; phone: string; planId: string; isActive: boolean; ordersThisMonth: number; createdAt: string; category: string; emailVerified: boolean | null; phoneVerified: boolean | null; isInternal?: boolean; quality?: { label: 'real' | 'unclear' | 'suspect'; reasons: string[] }; acquisition?: { city?: string; region?: string }; }
+interface Tenant { _id: string; businessName: string; email: string; phone: string; planId: string; isActive: boolean; ordersThisMonth: number; createdAt: string; category: string; emailVerified: boolean | null; phoneVerified: boolean | null; isInternal?: boolean; dormantAt?: string; quality?: { label: 'real' | 'unclear' | 'suspect'; reasons: string[] }; acquisition?: { city?: string; region?: string }; }
+
+interface DormantPolicy { dormant: number; autoDelete: boolean; toWarn: number; toDelete: number; dormantDays: number; deleteAfterDays: number; warningDays: number }
 
 // Signup quality from the API: a label with its reasons. It never hides or deletes anything.
 const QUALITY: Record<string, [label: string, badge: string]> = {
@@ -29,17 +31,32 @@ export default function TenantsPage() {
   const [search, setSearch] = useState('');
   const [plan, setPlan] = useState('');
   const [quality, setQuality] = useState('');
+  // live = active and not dormant (default) · dormant = never ordered and unused for 30 days · '' = everything
+  const [status, setStatus] = useState('live');
+  const [policy, setPolicy] = useState<DormantPolicy | null>(null);
+  const [confirming, setConfirming] = useState(false);
+  useEffect(() => {
+    if (status !== 'dormant') return;
+    api.get('/admin/tenants/dormant-policy').then(r => setPolicy(r.data)).catch(() => {});
+  }, [status]);
+  async function setAutoDelete(on: boolean) {
+    setConfirming(false);
+    try {
+      await api.put('/admin/tenants/dormant-policy', { autoDelete: on });
+      setPolicy(p => (p ? { ...p, autoDelete: on } : p));
+    } catch { /**/ }
+  }
   const LIMIT = 30;
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await api.get('/admin/tenants', { params: { page, limit: LIMIT, search: search || undefined, plan: plan || undefined, quality: quality || undefined } });
+      const res = await api.get('/admin/tenants', { params: { page, limit: LIMIT, search: search || undefined, plan: plan || undefined, quality: quality || undefined, status: status || undefined } });
       setTenants(res.data.tenants);
       setTotal(res.data.total);
     } catch { /**/ }
     setLoading(false);
-  }, [page, search, plan, quality]);
+  }, [page, search, plan, quality, status]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -50,9 +67,34 @@ export default function TenantsPage() {
       <div className="page-header flex-between">
         <div>
           <h1 className="page-title">Tenants</h1>
-          <p className="page-sub">{total} total tenants</p>
+          <p className="page-sub">{total} {status === 'live' ? 'live' : status === 'dormant' ? 'dormant' : 'total'} tenants</p>
         </div>
       </div>
+
+      {status === 'dormant' && policy && (
+        <div className="admin-card" style={{ marginBottom: 16 }}>
+          <div className="card-header flex-between">
+            <div>
+              <strong>Remove dead accounts: {policy.autoDelete ? 'on' : 'off'}</strong>
+              <p className="page-sub">
+                Dormant means no order ever and nobody signed in for {policy.dormantDays} days. Dormant accounts still work; they are only kept out of the counts.
+                With removal on, an account unused for {policy.deleteAfterDays} days gets one warning email and is deleted {policy.warningDays} days later unless someone signs in.
+                {' '}Right now: {policy.toWarn} would get the warning, {policy.toDelete} are past it.
+              </p>
+            </div>
+            {policy.autoDelete ? (
+              <button className="btn btn-ghost btn-sm" onClick={() => setAutoDelete(false)}>Turn off</button>
+            ) : confirming ? (
+              <span style={{ display: 'flex', gap: 8 }}>
+                <button className="btn btn-danger btn-sm" onClick={() => setAutoDelete(true)}>Yes, email {policy.toWarn} owners and delete after {policy.warningDays} days</button>
+                <button className="btn btn-ghost btn-sm" onClick={() => setConfirming(false)}>Cancel</button>
+              </span>
+            ) : (
+              <button className="btn btn-ghost btn-sm" onClick={() => setConfirming(true)}>Turn on removal</button>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Filters */}
       <div className="table-filter-bar">
@@ -67,6 +109,11 @@ export default function TenantsPage() {
           <option value="">All Plans</option>
           {['free','starter','growth','pro'].map(p => <option key={p} value={p}>{p}</option>)}
         </select>
+        <select className="admin-input" style={{ maxWidth: 150 }} value={status} onChange={e => { setStatus(e.target.value); setPage(1); }}>
+          <option value="live">Live</option>
+          <option value="dormant">Dormant</option>
+          <option value="">All tenants</option>
+        </select>
         <select className="admin-input" style={{ maxWidth: 170 }} value={quality} onChange={e => { setQuality(e.target.value); setPage(1); }}>
           <option value="">All signups</option>
           {Object.entries(QUALITY).map(([k, [label]]) => <option key={k} value={k}>{label}</option>)}
@@ -74,7 +121,7 @@ export default function TenantsPage() {
         <button className="btn btn-ghost btn-sm" onClick={load}>Refresh</button>
         <ExportCsv<any>
           endpoint="/admin/tenants" listKey="tenants" filename="tenants"
-          params={{ search: search || undefined, plan: plan || undefined, quality: quality || undefined }}
+          params={{ search: search || undefined, plan: plan || undefined, quality: quality || undefined, status: status || undefined }}
           columns={[
             ['Business', t => t.businessName], ['Owner', t => t.ownerName], ['Email', t => t.email], ['Phone', t => fmtPhone(t.phone)],
             ['Plan', t => t.planId], ['Orders this month', t => t.ordersThisMonth ?? 0], ['Status', t => (t.isActive ? 'Active' : 'Inactive')],
@@ -104,7 +151,7 @@ export default function TenantsPage() {
                     <td data-label="Phone" style={{ fontFamily: 'var(--font-mono)', fontSize: 12 }}>{fmtPhone(t.phone)}</td>
                     <td data-label="Plan"><span className={`badge ${PLAN_BADGE[t.planId] || 'badge-gray'}`} style={{ textTransform: 'capitalize' }}>{t.planId}</span></td>
                     <td data-label="Orders/mo" style={{ fontFamily: 'var(--font-mono)' }}>{t.ordersThisMonth}</td>
-                    <td data-label="Status"><span className={`badge ${t.isActive ? 'badge-green' : 'badge-red'}`}>{t.isActive ? 'Active' : 'Inactive'}</span></td>
+                    <td data-label="Status"><span className={`badge ${!t.isActive ? 'badge-red' : t.dormantAt ? 'badge-gray' : 'badge-green'}`}>{!t.isActive ? 'Inactive' : t.dormantAt ? 'Dormant' : 'Active'}</span></td>
                     <td data-label="Signup">
                       {t.quality && (
                         <span className={`badge ${QUALITY[t.quality.label][1]}`} title={t.quality.reasons.join('\n')}>{QUALITY[t.quality.label][0]}</span>

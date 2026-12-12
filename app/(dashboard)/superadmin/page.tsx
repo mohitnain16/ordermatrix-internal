@@ -8,7 +8,7 @@ const fmt = (n: number) => `₹${new Intl.NumberFormat('en-IN').format(n || 0)}`
 const fmtDate = (d: string) => d ? new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }) : '—';
 
 interface PulseData {
-  totalTenants: number; activeTenants: number; trialTenants: number;
+  totalTenants: number; activeTenants: number; trialTenants: number; dormantTenants?: number;
   newTenantsThisMonth: number; totalOrders: number; ordersToday: number;
   paidTenants: number; totalUsers: number; mrr: number; arr: number;
   planBreakdown: { _id: string; count: number }[];
@@ -98,7 +98,7 @@ export default function PulsePage() {
       )}
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 14, marginBottom: 20 }}>
-        <StatCard label="Total Tenants"  value={data.totalTenants}  sub={`${data.activeTenants} active`}                 color="var(--ink)" />
+        <StatCard label="Total Tenants"  value={data.totalTenants}  sub={`${data.activeTenants} active · ${data.dormantTenants ?? 0} dormant`}                 color="var(--ink)" />
         <StatCard label="MRR"            value={fmt(data.mrr)}      sub={`ARR ${fmt(data.arr)}`}                         color="var(--green)" />
         <StatCard label="Paid Tenants"   value={paidTenants}        sub={`${freeTenants} on Free`}                       color="var(--blue)" />
         <StatCard label="New This Month" value={data.newTenantsThisMonth}                                                 color="var(--purple)" />
@@ -107,7 +107,7 @@ export default function PulsePage() {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 14, marginBottom: 24 }}>
         <StatCard label="Total Users"      value={data.totalUsers}                          color="var(--ink-2)" />
         <StatCard label="Free Tenants"     value={freeTenants}                              color="var(--amber)" />
-        <StatCard label="Inactive Tenants" value={data.totalTenants - data.activeTenants}  color="var(--ink-3)" />
+        <StatCard label="Dormant Tenants"  value={data.dormantTenants ?? 0} sub="never ordered, unused 30 days" color="var(--ink-3)" />
         <StatCard label="Orders Today"     value={data.ordersToday}                         sub={`${data.totalOrders.toLocaleString('en-IN')} total`} color="var(--accent)" />
       </div>
 
